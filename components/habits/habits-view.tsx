@@ -107,7 +107,7 @@ export function HabitsView() {
     await setHabitEntry(user.id, habit.id, date, next)
     if (next !== 'completed' || date !== today) return
     const map = new Map(byHabit.get(habit.id) ?? [])
-    map.set(date, { key: '', userId: user.id, habitId: habit.id, date, status: 'completed', note: null, localUpdatedAt: Date.now() })
+    map.set(date, { key: '', userId: user.id, habitId: habit.id, date, status: 'completed', note: null, localUpdatedAt: 0 })
     const { streak } = habitStats(habit, map, today)
     if ([3, 7, 14, 21, 30, 50, 100, 365].includes(streak)) {
       toast.success(`${streak}-day streak on “${habit.title}”`, { description: 'Nice work. Keep it going.' })

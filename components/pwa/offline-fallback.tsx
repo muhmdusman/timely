@@ -18,9 +18,9 @@ export function OfflineFallback() {
           main screens.
         </p>
         <div className="mt-8 flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
-          <Button asChild size="lg">
-            {/* A full navigation lets the service worker serve the cached app shell. */}
-            <a href="/">Open Today</a>
+          {/* A full page load (not client routing) lets the service worker serve the cached app shell. */}
+          <Button size="lg" onClick={() => window.location.assign('/')}>
+            Open Today
           </Button>
           <Button variant="outline" size="lg" onClick={() => window.location.reload()}>
             <RotateCw />

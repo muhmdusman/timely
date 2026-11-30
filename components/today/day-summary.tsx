@@ -47,14 +47,12 @@ function Kpi({
 }
 
 export function KpiStrip({
-  isToday,
   dayEntries,
   previousWeekEntries,
   streak,
   weekEntries,
   overrides,
 }: {
-  isToday: boolean
   dayEntries: HourEntry[]
   previousWeekEntries: HourEntry[]
   streak: { current: number; best: number; loggedToday: boolean }

@@ -176,7 +176,6 @@ export function TodayView() {
             />
           ) : null}
           <KpiStrip
-            isToday={isToday}
             dayEntries={dayEntries}
             previousWeekEntries={previousWeekEntries}
             streak={streak}
