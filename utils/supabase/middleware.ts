@@ -40,10 +40,11 @@ export async function updateSession(request: NextRequest) {
       supabaseResponse.cookies.delete('sb-access-token')
       supabaseResponse.cookies.delete('sb-refresh-token')
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     // Silently catch auth errors to prevent middleware from crashing
     // This handles expired/invalid refresh tokens gracefully
-    if (!error?.message?.includes('refresh_token_not_found')) {
+    const message = error instanceof Error ? error.message : String(error)
+    if (!message.includes('refresh_token_not_found')) {
       console.error('Auth error in middleware:', error)
     }
   }

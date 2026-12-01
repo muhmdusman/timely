@@ -1,5 +1,5 @@
-import { updateSession } from '@/utils/supabase/middleware'
 import { type NextRequest } from 'next/server'
+import { updateSession } from '@/utils/supabase/middleware'
 
 export async function proxy(request: NextRequest) {
   return await updateSession(request)
@@ -8,14 +8,11 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * Match all request paths except for the ones starting with:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * - sw.js (service worker)
-     * - workbox-*.js (workbox runtime)
-     * Feel free to modify this pattern to include more paths.
+     * Refresh the Supabase session on page and route requests only. Skip:
+     * - Next.js build output and image optimisation
+     * - the service worker, Workbox runtime and its fallback helpers
+     * - the web app manifest and any static file with an extension
      */
-    '/((?!_next/static|_next/image|favicon.ico|sw.js|workbox-.*\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|sw\\.js|workbox-.*\\.js|fallback-.*\\.js|worker-.*\\.js|manifest\\.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2?|txt|xml|webmanifest|html)$).*)',
   ],
 }

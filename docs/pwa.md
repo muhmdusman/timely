@@ -1,100 +1,85 @@
-# PWA Guide
+# Offline & PWA guide
 
-The Timely is built as a Progressive Web App so the tracker stays quick to open, installable, and usable even when the network is unreliable.
+Timely is local-first. Every screen reads from IndexedDB on the device, every change is written there first, and a sync engine pushes changes to Supabase in the background. The service worker keeps the app itself available offline.
 
-## What the PWA adds
+## What works offline
 
-- Installable app experience on supported desktop and mobile browsers
-- Branded icon and standalone window through `public/manifest.json`
-- Offline fallback route at `/_offline`
-- Service worker generation through `next-pwa` and Workbox
-- Runtime caching for pages, static assets, fonts, images, scripts, workers, and styles
-- Local pending-data support through IndexedDB utilities in `utils/offlineSync.ts`
-
-## How it works
-
-A PWA has three main pieces:
-
-| Piece | Role in this app |
+| Feature | Offline behaviour |
 | --- | --- |
-| Web app manifest | Defines app name, icons, theme color, display mode, and install behavior |
-| Service worker | Intercepts requests and serves cached assets when network access is poor |
-| Cache storage | Stores pages and static assets so repeat visits load faster |
+| Opening the app | All app screens are precached at install time, including ones never visited online |
+| Today, calendar, timeline | Reads the local copy (the last 120 days are downloaded in the background) |
+| Logging, editing, clearing hours | Saved instantly on the device, queued for sync |
+| Saved tags and categories | Saved on the device, queued for sync |
+| Habits and check-ins | Saved on the device, queued for sync |
+| Insights and CSV/JSON export | Computed from the local copy |
+| Sign in, sign up, feedback | Need a connection (the UI says so) |
 
-The service worker handles shell-level reliability. The app's own offline sync layer handles user data that still needs to be saved or merged later.
+When the connection comes back, queued changes sync automatically. The page is never force-reloaded.
 
-## Current configuration
+## Bugs fixed in v2
 
-PWA behavior is configured in [next.config.ts](../next.config.ts):
+These were the causes of the old "offline mode" problems:
 
-- `dest: 'public'` writes generated service-worker files into `public/`
-- Development disables PWA behavior to avoid cache confusion while coding
-- Document requests use `NetworkFirst`
-- `/_next/static/*` assets use `CacheFirst`
-- Styles, scripts, fonts, images, and workers use `StaleWhileRevalidate`
-- Failed document requests fall back to `/_offline`
+1. **The service worker was never registered.** `next-pwa` 5.x injects its register script into the Pages Router `main.js` bundle. App Router pages only load `main-app.js`, so `/sw.js` never registered and nothing was cached. The app now registers the worker itself in `components/pwa/pwa-provider.tsx`.
+2. **Forced reload when the connection returned.** `next-pwa` defaults to `reloadOnOnline: true`, which reloads the page on the `online` event and throws away anything being typed. It is now disabled.
+3. **"Offline Login Required" after about an hour offline.** When the access token expires and the refresh request cannot reach the network, Supabase's `getSession()` returns `null` even though the refresh token is still stored. The auth provider now keeps a small identity snapshot from the last good session and runs in an offline state until the session can be refreshed (`lib/auth/auth-provider.tsx`).
+4. **Broken local cache keys.** The old cache store had a unique index on `[user_id, date, hour]` but rows were written with different ids (server UUIDs, `pending-…`, `user-date-hour`). Writes then failed with `ConstraintError`, which aborted whole transactions, left stale data offline and stopped the UI from refreshing after an offline edit. Entries are now keyed deterministically by `user|date|hour`.
+5. **Partial offline data.** Only days the user had opened online were cached, so the month view and stats were mostly empty offline. Visible ranges are refreshed from the server and the last 120 days are downloaded in the background.
+6. **Screens failing offline.** Stats and Settings called `getUser()` (a network request) and redirected to `/login` when it failed. All screens now use the shared offline-aware auth state.
+7. **Duplicate and lost queued changes.** Each offline save added another queue row, and a sync could drop an edit made while a request was in flight. The outbox now holds one item per entity and removes it only if it was not edited again during the push.
 
-The app manifest is [public/manifest.json](../public/manifest.json). The favicon and install icon set lives in [public/favicon_io](../public/favicon_io), and the header logo is [public/header-logo.png](../public/header-logo.png).
+## How it fits together
 
-## Main PWA components
+| Piece | File | Role |
+| --- | --- | --- |
+| Local storage | `lib/offline/storage.ts` | IndexedDB schema v3, migration of v1/v2 data, in-memory fallback when IndexedDB is blocked |
+| Repository | `lib/offline/repo.ts` | All reads and writes. Each write updates the entity and the outbox in one transaction |
+| Sync engine | `lib/offline/sync.ts` | Pushes the outbox, refreshes data from Supabase, retries with backoff |
+| Change events | `lib/offline/events.ts` | Notifies views (and other tabs through `BroadcastChannel`) when data changes |
+| React hooks | `lib/offline/hooks.ts` | `useDayEntries`, `useEntriesInRange`, `useHabits`, `useSyncStatus`, … |
+| Auth | `lib/auth/auth-provider.tsx` | Session state that survives offline starts |
+| Preferences | `lib/preferences.tsx` | Week start, time format and tag categories, synced through `user_metadata.timely_prefs` |
+| Service worker | `next.config.js` + `components/pwa/pwa-provider.tsx` | Precache, runtime caching, registration and update prompts |
 
-| Component | Purpose |
-| --- | --- |
-| [components/PWALifecycleManager.tsx](../components/PWALifecycleManager.tsx) | Registers the service worker and handles update lifecycle behavior |
-| [components/PWAInstallPrompt.tsx](../components/PWAInstallPrompt.tsx) | Shows the custom install prompt when the browser exposes `beforeinstallprompt` |
-| [components/PWADebugger.tsx](../components/PWADebugger.tsx) | Development-only status panel for service worker and cache debugging |
-| [app/_offline/page.tsx](../app/_offline/page.tsx) | Offline fallback page shown when navigation cannot be served from network/cache |
+### Sync rules
 
-## Offline data behavior
+- **Push:** one sync at a time per device (single flight plus the Web Locks API across tabs). Items are pushed in the order they were first queued, so a habit is created before its check-ins.
+- **Network errors** pause the queue and retry after 5 s, 15 s, 30 s, 1 min, 2 min, then every 5 min. The queue also retries on reconnect and when the app becomes visible. Network errors never count as failed attempts.
+- **Expired sessions** trigger one `refreshSession()` and a retry. If the session is gone for good, the user is sent to sign in and queued changes stay on the device until they do.
+- **Rejected changes** (for example a missing table) are retried three times, then marked as failed. They no longer block other changes and can be retried or discarded from the sync dialog or Settings.
+- **Pull:** refreshing a range replaces the local rows with the server rows, except rows that have a queued change or were edited locally after the request started. Pulls only run with a valid session for the same user, because an anonymous request returns no rows and would otherwise wipe the local copy.
+- **Conflicts:** last write wins. A change made on this device overwrites the server row when it syncs.
 
-The service worker can keep the app shell available, but user-entered tracking data needs a separate strategy. That is handled by [utils/offlineSync.ts](../utils/offlineSync.ts), which manages IndexedDB-backed cached entries and pending sync actions.
+### Migration of existing offline data
 
-This means the app can still be useful when connectivity drops:
+The database name `ghanto-hisaab-offline` is unchanged. Opening v2 upgrades the schema from version 2 to 3 and copies the old caches and pending queues into the new stores, so anything saved offline with the old app still syncs.
 
-1. The installed app opens from the device launcher.
-2. Previously cached UI/assets load from the service worker.
-3. Cached hour data can be shown from IndexedDB.
-4. New or edited entries can be queued locally.
-5. When the network returns, pending changes can sync back to Supabase.
+## Service worker
 
-## Install prompt behavior
+Configured in `next.config.js` (`next-pwa` with Workbox):
 
-The install prompt appears only when the browser decides the app is installable. Common requirements include:
+- `register: false`, `reloadOnOnline: false`, `skipWaiting: false`, `clientsClaim: true`
+- Precached: `/`, `/stats`, `/habits`, `/settings`, `/attendance`, `/login`, `/signup`, `/forgot-password`, `/_offline`, the build's JS/CSS/fonts and the app icons. HTML revisions use the build id, so each deploy refreshes them together with the scripts they reference.
+- Runtime caching: `NetworkFirst` for other pages (except `/auth/*`), `CacheFirst` for `/_next/static/*`, `StaleWhileRevalidate` for other same-origin assets.
+- `/_offline` is the fallback for pages that were never cached.
 
-- HTTPS or localhost
-- Valid manifest
-- Registered service worker
-- User has not already installed the app
-- Browser-specific engagement criteria have been met
+**Updates:** a new worker waits until the user clicks **Reload** in the "A new version of Timely is ready" toast (or the sidebar), so open tabs never mix old pages with new scripts.
 
-The custom prompt does not install the app by itself. It stores the browser's `beforeinstallprompt` event and calls `prompt()` when the user chooses `Install app`.
+**Install:** Chrome, Edge and Android use the native prompt from the sidebar card, the account menu or Settings. iOS shows Share → Add to Home Screen instructions. The manifest includes maskable icons, shortcuts (Log time, Insights, Habits) and screenshots for the richer install sheet.
 
 ## Testing checklist
 
-Before deploying PWA changes, verify:
+PWA behaviour only runs in production builds (`npm run build && npm start`).
 
-- `npm run build` completes successfully
-- `public/manifest.json` is valid and points to existing icons
-- `public/header-logo.png` exists and favicon files exist in `public/favicon_io/`
-- `/_offline` renders
-- Chrome DevTools Application tab shows a registered service worker
-- The app loads after toggling DevTools Network to Offline
-- The custom install prompt still appears on supported browsers after engagement criteria are met
+1. Open the app online once and wait for the "Ready to work offline" toast.
+2. In DevTools → Application → Service workers, confirm `/sw.js` is activated.
+3. Switch DevTools Network to **Offline** and reload: the app opens, data is shown, the sync pill says **Offline**.
+4. Log a few hours, edit a tag, check off a habit. The pill shows the pending count.
+5. Go back online: the pill shows **Syncing**, then **Synced**, without a page reload. Check the rows in Supabase.
+6. Deploy a change, reopen the app, and confirm the update toast appears.
 
-## Troubleshooting
+### Troubleshooting
 
-### Install prompt does not show
-
-Check that the app is not already installed, the browser supports `beforeinstallprompt`, the site is served over HTTPS, and the manifest/service worker are valid.
-
-### Offline navigation fails
-
-Check that `sw.js` exists after a production build, the service worker is active, and `/_offline` is available.
-
-### Old UI keeps appearing after deployment
-
-A stale service worker cache may be active. In development, use the PWA debugger or Chrome DevTools Application tab to unregister the worker and clear storage.
-
-### Build creates changed service-worker files
-
-Production builds may regenerate `public/sw.js` and fallback files. Only commit those generated artifacts when you intentionally want to update the checked-in service-worker output.
+- **The app opens an old version:** a waiting worker is ready. Use **Reload** in the update toast or sidebar.
+- **"Close other Timely tabs to finish updating":** an older tab still has the v2 database open. Closing it lets the upgrade finish.
+- **Changes stay pending:** open the sync dialog from the pill to see each queued change and its last error.
