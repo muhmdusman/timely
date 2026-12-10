@@ -160,7 +160,7 @@ export function CategoryDonut({ totals, size = 148 }: { totals: CategoryTotals; 
 export function CategoryLegend({ totals }: { totals: CategoryTotals }) {
   const total = CATEGORY_ORDER.reduce((sum, id) => sum + totals[id], 0)
   return (
-    <ul className="grid w-full gap-2.5">
+    <ul className="grid w-full min-w-0 grid-cols-1 gap-2.5">
       {CATEGORY_ORDER.filter((id) => totals[id] > 0 || id !== 'uncategorized').map((id) => (
         <li key={id} className="flex items-center gap-2.5 text-[13px]">
           <CategoryDot category={id} className="size-2.5 rounded-[4px]" />
@@ -184,9 +184,9 @@ export function TopActivities({ items, limit = 8 }: { items: TagTotal[]; limit?:
   const top = items[0]?.hours ?? 0
   return (
     <div>
-      <ul className="grid gap-2.5">
+      <ul className="grid grid-cols-1 gap-2.5">
         {visible.map((item) => (
-          <li key={item.id} className="grid gap-1.5">
+          <li key={item.id} className="grid grid-cols-1 gap-1.5">
             <div className="flex items-center gap-2 text-[13px]">
               <CategoryDot category={item.category} className="size-1.5" />
               <span className="min-w-0 flex-1 truncate font-medium">{item.tag}</span>

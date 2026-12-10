@@ -302,7 +302,7 @@ export function DayTimeline({ date, entries, loading, now, timeFormat, categoryO
         onPointerMove={onListPointerMove}
         onKeyDown={onListKeyDown}
         className={cn(
-          'grid gap-1 px-3 pb-4 transition-opacity duration-200 select-none sm:px-4',
+          'grid grid-cols-1 gap-1 px-3 pb-4 transition-opacity duration-200 select-none sm:px-4',
           loading && 'pointer-events-none opacity-60',
           drag && 'cursor-ns-resize'
         )}

@@ -204,7 +204,7 @@ export function HabitsView() {
       </Card>
 
       {habits.loading && !habits.data ? (
-        <div className="mt-6 grid gap-3">
+        <div className="mt-6 grid grid-cols-1 gap-3">
           {[0, 1, 2].map((index) => (
             <Skeleton key={index} className="h-20 rounded-2xl" />
           ))}
@@ -240,7 +240,7 @@ export function HabitsView() {
           </div>
         </Card>
       ) : (
-        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           <Card className="overflow-hidden">
             <div className="flex items-baseline justify-between gap-3 px-5 pt-4 pb-2">
               <h2 className="text-[15px] font-semibold tracking-tight">{relativeDayLabel(date, today)}</h2>
@@ -329,7 +329,7 @@ export function HabitsView() {
               <h2 className="text-[15px] font-semibold tracking-tight">Consistency</h2>
               <p className="mt-0.5 text-[13px] text-muted-foreground">Last 14 days · completion over 30 days</p>
             </div>
-            <ul className="grid gap-4 px-5 pt-4 pb-5">
+            <ul className="grid grid-cols-1 gap-4 px-5 pt-4 pb-5">
               {list.map((habit) => {
                 const stats = habitStats(habit, byHabit.get(habit.id) ?? new Map(), today, 14)
                 return (
@@ -424,7 +424,7 @@ function HabitForm({
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-4">
+    <form onSubmit={submit} className="grid grid-cols-1 gap-4">
       <Field label="Name" htmlFor="habit-title">
         <Input
           id="habit-title"
@@ -497,7 +497,7 @@ function NoteForm({ initial, onCancel, onSave }: { initial: string; onCancel: ()
         event.preventDefault()
         void onSave(note)
       }}
-      className="grid gap-4"
+      className="grid grid-cols-1 gap-4"
     >
       <Textarea data-autofocus rows={3} maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} placeholder="How did it go?" aria-label="Note" />
       <div className="flex justify-end gap-2">
