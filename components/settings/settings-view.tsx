@@ -100,7 +100,7 @@ export function SettingsView() {
   return (
     <PageContainer className="max-w-5xl">
       <PageHeader title="Settings" description="Personalise Timely and manage your data on this device." />
-      <div className="mt-8 grid gap-10 lg:grid-cols-[180px_minmax(0,1fr)]">
+      <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[180px_minmax(0,1fr)]">
         <nav aria-label="Settings sections" className="hidden lg:block">
           <ul className="sticky top-8 grid gap-0.5">
             {SECTIONS.map((section) => (
@@ -115,7 +115,7 @@ export function SettingsView() {
             ))}
           </ul>
         </nav>
-        <div className="grid min-w-0 gap-10">
+        <div className="grid min-w-0 grid-cols-1 gap-10">
           <ProfileSection />
           <AppearanceSection />
           <TagsSection />
@@ -161,10 +161,12 @@ function ProfileSection() {
         </Button>
       </div>
       <Row label="User ID" description="Share this if you report a problem.">
-        <code className="max-w-[220px] truncate rounded-md bg-muted px-2 py-1 font-mono text-xs">{user.id}</code>
-        <Button variant="ghost" size="icon-sm" onClick={() => void copyId()} aria-label="Copy user ID">
-          {copied ? <Check /> : <Copy />}
-        </Button>
+        <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+          <code className="min-w-0 truncate rounded-md bg-muted px-2 py-1 font-mono text-xs sm:max-w-[220px]">{user.id}</code>
+          <Button variant="ghost" size="icon-sm" onClick={() => void copyId()} aria-label="Copy user ID" className="shrink-0">
+            {copied ? <Check /> : <Copy />}
+          </Button>
+        </div>
       </Row>
     </Section>
   )
@@ -273,7 +275,7 @@ function TagsSection() {
       </form>
       <ul className="divide-y divide-border/70">
         {catalog.tags.map((item) => (
-          <li key={item.id} className="flex items-center gap-3 py-2.5">
+          <li key={item.id} className="flex items-center gap-2 py-2.5 sm:gap-3">
             <CategoryDot category={item.category} />
             <span className="min-w-0 flex-1 truncate text-[14px]">{item.tag}</span>
             {item.builtIn ? <Badge variant="outline" className="hidden sm:inline-flex">Built-in</Badge> : null}
@@ -281,7 +283,7 @@ function TagsSection() {
               value={item.category}
               onChange={(event) => void setTagCategory(item.id, event.target.value as CategoryId)}
               aria-label={`Category for ${item.tag}`}
-              className="h-8 w-36 text-[13px] sm:text-[13px]"
+              className="h-8 w-[7.5rem] shrink-0 pl-2.5 text-[13px] sm:w-36 sm:pl-3 sm:text-[13px]"
             >
               {CATEGORY_ORDER.map((id) => (
                 <option key={id} value={id}>
@@ -294,7 +296,7 @@ function TagsSection() {
                 <Trash2 />
               </Button>
             ) : (
-              <span className="size-8" aria-hidden />
+              <span className="hidden size-8 shrink-0 sm:block" aria-hidden />
             )}
           </li>
         ))}

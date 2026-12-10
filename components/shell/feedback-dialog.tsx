@@ -72,7 +72,7 @@ export function FeedbackDialog({ open, onOpenChange }: { open: boolean; onOpenCh
         </>
       }
     >
-      <form id="feedback-form" onSubmit={submit} className="grid gap-4">
+      <form id="feedback-form" onSubmit={submit} className="grid grid-cols-1 gap-4">
         <SegmentedControl
           ariaLabel="Feedback type"
           value={type}

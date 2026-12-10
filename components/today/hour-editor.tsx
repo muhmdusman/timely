@@ -195,7 +195,7 @@ function EditorForm({
   const isMac = typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform)
 
   return (
-    <div onKeyDown={onKeyDown} className="grid gap-5">
+    <div onKeyDown={onKeyDown} className="grid grid-cols-1 gap-5">
       {rangeMode ? (
         <div className="grid grid-cols-2 gap-3">
           <Field label="From" htmlFor="editor-from">
@@ -243,7 +243,7 @@ function EditorForm({
         </p>
       ) : null}
 
-      <div className="grid gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -275,7 +275,7 @@ function EditorForm({
           <p className="text-[13px] text-muted-foreground">Pick one or more activities. Shared hours are split evenly in Insights.</p>
         )}
 
-        <div className="grid gap-3.5">
+        <div className="grid grid-cols-1 gap-3.5">
           {CATEGORY_ORDER.map((categoryId) => {
             const list = catalog.byCategory[categoryId].filter(visible)
             if (!list.length) return null

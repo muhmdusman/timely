@@ -146,7 +146,7 @@ export function DayBreakdown({
         </div>
         {logged ? (
           <>
-            <ul className="mt-4 grid gap-2">
+            <ul className="mt-4 grid grid-cols-1 gap-2">
               {categories.map((id) => (
                 <li key={id} className="flex items-center gap-2 text-[13px]">
                   <CategoryDot category={id} />
@@ -161,7 +161,7 @@ export function DayBreakdown({
             {tags.length ? (
               <div className="mt-4 border-t border-border/70 pt-3.5">
                 <p className="mb-2 text-xs font-medium text-muted-foreground">Top activities</p>
-                <ul className="grid gap-1.5">
+                <ul className="grid grid-cols-1 gap-1.5">
                   {tags.map((item) => (
                     <li key={item.id} className="flex items-center gap-2 text-[13px]">
                       <CategoryDot category={categoryOf(item.tag)} className="size-1.5" />

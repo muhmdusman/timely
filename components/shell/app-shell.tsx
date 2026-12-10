@@ -64,7 +64,7 @@ function Sidebar() {
         </Link>
       </div>
 
-      <nav aria-label="Main" className="mt-6 grid gap-0.5">
+      <nav aria-label="Main" className="mt-6 grid grid-cols-1 gap-0.5">
         {items.map((item) => {
           const active = isActivePath(pathname, item.href)
           const Icon = item.icon
@@ -86,7 +86,7 @@ function Sidebar() {
         })}
       </nav>
 
-      <div className="mt-auto grid gap-2">
+      <div className="mt-auto grid grid-cols-1 gap-2">
         {updateAvailable ? (
           <button
             type="button"

@@ -161,8 +161,8 @@ export function TodayView() {
         }
       />
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="grid min-w-0 content-start gap-6">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid min-w-0 grid-cols-1 content-start gap-6">
           {isToday ? (
             <NowCard
               date={date}
@@ -195,7 +195,7 @@ export function TodayView() {
           />
         </div>
 
-        <div className="grid content-start gap-6 lg:sticky lg:top-6 lg:self-start">
+        <div className="grid min-w-0 grid-cols-1 content-start gap-6 lg:sticky lg:top-6 lg:self-start">
           <MonthCalendar
             year={view.year}
             month={view.month}

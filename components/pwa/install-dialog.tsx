@@ -59,7 +59,7 @@ export function InstallDialog({ open, onOpenChange }: { open: boolean; onOpenCha
       {!canInstall ? (
         <div className="mt-5 rounded-xl border border-border/70 p-4 text-[13px]">
           {isIOS ? (
-            <ol className="grid gap-3">
+            <ol className="grid grid-cols-1 gap-3">
               <li className="flex items-center gap-2.5">
                 <span className="flex size-6 items-center justify-center rounded-full bg-muted text-xs font-semibold">1</span>
                 Tap <Share className="size-4" aria-label="Share" /> in Safari’s toolbar

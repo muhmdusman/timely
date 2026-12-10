@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react'
 import { PageContainer, PageHeader } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
+import { Input, NativeSelect } from '@/components/ui/input'
 import { EmptyState, SegmentedControl, Skeleton } from '@/components/ui/misc'
 import { toast } from '@/components/ui/toast'
 import { CategoryDot } from '@/components/today/tag-chip'
@@ -166,7 +166,20 @@ export function InsightsView() {
       />
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="-mx-4 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0">
+        {/* Seven options do not fit a phone; a native picker keeps all of them reachable. */}
+        <NativeSelect
+          aria-label="Date range"
+          value={preset}
+          onChange={(event) => setPreset(event.target.value as RangePreset)}
+          className="sm:hidden"
+        >
+          {[...PRESETS, 'custom' as RangePreset].map((value) => (
+            <option key={value} value={value}>
+              {RANGE_PRESET_LABELS[value]}
+            </option>
+          ))}
+        </NativeSelect>
+        <div className="hidden overflow-x-auto no-scrollbar sm:block">
           <SegmentedControl
             ariaLabel="Date range"
             value={preset}
@@ -181,29 +194,29 @@ export function InsightsView() {
       </div>
 
       {preset === 'custom' ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2 animate-in duration-200 fade-in-0 slide-in-from-top-1">
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:items-center animate-in duration-200 fade-in-0 slide-in-from-top-1">
           <Input
             type="date"
             aria-label="Start date"
             value={custom.start}
             max={custom.end}
             onChange={(event) => event.target.value && setCustom((value) => ({ ...value, start: event.target.value }))}
-            className="h-9 w-auto"
+            className="h-9 px-2.5 sm:w-auto sm:px-3"
           />
-          <span className="text-muted-foreground">to</span>
+          <span className="hidden text-muted-foreground sm:inline">to</span>
           <Input
             type="date"
             aria-label="End date"
             value={custom.end}
             min={custom.start}
             onChange={(event) => event.target.value && setCustom((value) => ({ ...value, end: event.target.value }))}
-            className="h-9 w-auto"
+            className="h-9 px-2.5 sm:w-auto sm:px-3"
           />
         </div>
       ) : null}
 
       {loading && !data ? (
-        <div className="mt-6 grid gap-6">
+        <div className="mt-6 grid grid-cols-1 gap-6">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[0, 1, 2, 3].map((index) => (
               <Skeleton key={index} className="h-[104px] rounded-2xl" />
@@ -228,7 +241,7 @@ export function InsightsView() {
           />
         </Card>
       ) : (
-        <div className="mt-6 grid gap-6">
+        <div className="mt-6 grid grid-cols-1 gap-6">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat
               label="Hours logged"
@@ -268,7 +281,7 @@ export function InsightsView() {
           ) : null}
 
           {highlights.length ? (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {highlights.map((item, index) => {
                 const Icon = HIGHLIGHT_ICON[item.tone]
                 return (
@@ -309,7 +322,7 @@ export function InsightsView() {
             </CardContent>
           </Card>
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Card>
               <CardHeader>
                 <div>
@@ -370,7 +383,7 @@ export function InsightsView() {
                 />
               </div>
             </CardHeader>
-            <CardContent className="grid gap-5">
+            <CardContent className="grid grid-cols-1 gap-5">
               {byDay.length ? (
                 byDay.slice(0, visibleDays).map((group) => (
                   <div key={group.date}>
@@ -380,8 +393,8 @@ export function InsightsView() {
                     </div>
                     <ul className="divide-y divide-border/70 overflow-hidden rounded-xl bg-background shadow-surface">
                       {group.blocks.map((block) => (
-                        <li key={block.key} className="flex items-start gap-3 px-3 py-2.5 text-[13px]">
-                          <span className="w-[92px] shrink-0 pt-px text-xs text-muted-foreground tabular-nums">
+                        <li key={block.key} className="flex flex-col gap-1 px-3 py-2.5 text-[13px] sm:flex-row sm:items-start sm:gap-3">
+                          <span className="shrink-0 pt-px text-xs text-muted-foreground tabular-nums sm:w-[92px]">
                             {block.end - block.start > 1
                               ? formatHourRange(block.start, block.end, preferences.timeFormat)
                               : formatHour(block.start, preferences.timeFormat)}
