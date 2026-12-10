@@ -72,6 +72,10 @@ function useGoogleSignIn(next: string) {
   const start = async () => {
     setBusy(true)
     const supabase = createClient()
+    // Let any pending check of an old, expired session finish first. If that
+    // check fails it clears auth storage, which would also delete the PKCE code
+    // verifier signInWithOAuth is about to save and break the callback.
+    await supabase.auth.getSession().catch(() => undefined)
     const callback = new URL('/auth/callback', window.location.origin)
     if (next !== '/') callback.searchParams.set('next', next)
     const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: callback.toString() } })
